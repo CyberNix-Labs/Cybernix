@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}Dashboard{% endblock %} — CyberNix Aegis</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#020810;--bg2:#071020;--bg3:#0c1a2e;--bg4:#111f35;
+  --border:#0d2a45;--b2:#1a3a5c;--b3:#234060;
+  --accent:#00c8ff;--a2:#00ff9d;--a3:#ff3f5f;--a4:#ffb400;--a5:#a855f7;
+  --text:#c0d8f0;--t2:#7aaac8;--t3:#3a6080;
+  --crit:#ff3f5f;--high:#ff7b3f;--med:#ffb400;--low:#00ff9d;
+  --glow:0 0 20px rgba(0,200,255,.25);
+  --glow2:0 0 20px rgba(0,255,157,.2);
+  --glow3:0 0 20px rgba(255,63,95,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;min-height:100vh;overflow-x:hidden}
+
+/* BG grid */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,200,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,.03) 1px,transparent 1px);
+  background-size:40px 40px;}
+/* Scanline */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);}
+
+/* ── SIDEBAR ── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:235px;background:rgba(7,16,32,.97);border-right:1px solid var(--b2);display:flex;flex-direction:column;z-index:200;backdrop-filter:blur(10px)}
+.sb-logo{padding:18px;border-bottom:1px solid var(--b2);position:relative;overflow:hidden}
+.sb-logo::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:shimmer 4s infinite}
+@keyframes shimmer{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
+.sb-brand{display:flex;align-items:center;gap:10px}
+.sb-icon{width:34px;height:34px;background:linear-gradient(135deg,rgba(0,200,255,.2),rgba(0,200,255,.05));border:1px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:var(--glow)}
+.sb-name{font-family:'Orbitron',monospace;font-size:12px;font-weight:900;color:var(--accent);letter-spacing:1px;text-shadow:0 0 20px rgba(0,200,255,.6)}
+.sb-sub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);letter-spacing:2px;margin-top:2px}
+.nav-grp{padding:8px 0;border-bottom:1px solid var(--border)}
+.nav-lbl{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:3px;color:var(--t3);padding:0 16px 6px;text-transform:uppercase}
+.nav-a{display:flex;align-items:center;gap:10px;padding:9px 16px;color:var(--t2);text-decoration:none;font-size:13px;font-weight:600;letter-spacing:.3px;transition:all .2s;position:relative;overflow:hidden}
+.nav-a::before{content:'';position:absolute;left:-100%;top:0;bottom:0;width:100%;background:linear-gradient(90deg,transparent,rgba(0,200,255,.07),transparent);transition:left .3s}
+.nav-a:hover::before,.nav-a.on::before{left:100%}
+.nav-a:hover,.nav-a.on{color:var(--accent);background:rgba(0,200,255,.05)}
+.nav-a.on::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:var(--glow)}
+.nav-ic{font-size:13px;width:18px;text-align:center}
+.sb-bottom{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border)}
+.online-row{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.dot-pulse{width:7px;height:7px;border-radius:50%;background:var(--a2);box-shadow:0 0 8px var(--a2);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.online-txt{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--a2)}
+.persona-tag{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);background:var(--bg3);border:1px solid var(--b2);border-radius:3px;padding:3px 7px;margin-top:3px;word-break:break-all}
+.user-tag{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);margin-top:3px}
+
+/* ── MAIN ── */
+.main{margin-left:235px;min-height:100vh;position:relative;z-index:1}
+.topbar{background:rgba(7,16,32,.92);border-bottom:1px solid var(--b2);padding:0 22px;height:52px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);position:sticky;top:0;z-index:100}
+.pg-title{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:3px}
+.tb-right{display:flex;align-items:center;gap:12px}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(0,255,157,.07);border:1px solid rgba(0,255,157,.2);border-radius:20px;padding:4px 10px;font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--a2);letter-spacing:1px}
+.clk{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3)}
+.logout-btn{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--a3);text-decoration:none;border:1px solid rgba(255,63,95,.3);padding:4px 10px;border-radius:3px;transition:all .2s;letter-spacing:1px}
+.logout-btn:hover{background:rgba(255,63,95,.1);box-shadow:var(--glow3)}
+.content{padding:20px}
+
+/* ── CARDS ── */
+.card{background:rgba(7,16,32,.82);border:1px solid var(--b2);border-radius:6px;padding:18px;position:relative;overflow:hidden;backdrop-filter:blur(5px);animation:fadeUp .35s ease both;transition:border-color .25s,box-shadow .25s}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.4}
+.card::after{content:'';position:absolute;bottom:0;right:0;width:24px;height:24px;border-bottom:1px solid var(--b2);border-right:1px solid var(--b2);border-radius:0 0 6px 0;opacity:.4;pointer-events:none}
+.card:hover{border-color:rgba(0,200,255,.3);box-shadow:var(--glow)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.16s}
+
+.c-label{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--t3);text-transform:uppercase;margin-bottom:8px}
+.c-num{font-family:'Orbitron',monospace;font-size:32px;font-weight:700;line-height:1}
+.c-sub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);margin-top:5px}
+
+/* ── GRID ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:14px}
+.g12{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:14px}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--t3);text-transform:uppercase;padding:7px 10px;border-bottom:1px solid var(--b2);text-align:left;font-weight:400}
+tbody td{padding:8px 10px;border-bottom:1px solid rgba(13,42,69,.5);transition:background .15s}
+tbody tr:hover td{background:rgba(0,200,255,.04)}
+.mono{font-family:'Share Tech Mono',monospace;font-size:11px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;font-weight:600}
+.b-crit{background:rgba(255,63,95,.12);color:var(--crit);border:1px solid rgba(255,63,95,.3)}
+.b-high{background:rgba(255,123,63,.12);color:var(--high);border:1px solid rgba(255,123,63,.3)}
+.b-med{background:rgba(255,180,0,.12);color:var(--med);border:1px solid rgba(255,180,0,.3)}
+.b-low{background:rgba(0,255,157,.1);color:var(--low);border:1px solid rgba(0,255,157,.25)}
+.b-info{background:rgba(0,200,255,.1);color:var(--accent);border:1px solid rgba(0,200,255,.2)}
+.b-purple{background:rgba(168,85,247,.12);color:#c084fc;border:1px solid rgba(168,85,247,.3)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border:1px solid var(--b2);border-radius:4px;background:transparent;color:var(--t2);font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:.3px;cursor:pointer;text-decoration:none;transition:all .2s}
+.btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.05)}
+.btn-g{border-color:rgba(0,255,157,.35);color:var(--a2);background:rgba(0,255,157,.05)}
+.btn-g:hover{background:rgba(0,255,157,.12);box-shadow:var(--glow2)}
+.btn-r{border-color:rgba(255,63,95,.35);color:var(--crit)}
+.btn-r:hover{background:rgba(255,63,95,.1);box-shadow:var(--glow3)}
+
+/* ── SECTION HDR ── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.st{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--t3);text-transform:uppercase}
+
+/* ── BAR ── */
+.bar-t{background:var(--bg3);border-radius:2px;height:4px;overflow:hidden}
+.bar-f{height:4px;border-radius:2px;transition:width .6s ease}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* Search bar */
+.search-bar{display:flex;gap:8px;margin-bottom:16px}
+.search-input{flex:1;padding:9px 14px;background:var(--bg3);border:1px solid var(--b2);border-radius:4px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;transition:all .3s}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,200,255,.1)}
+.search-input::placeholder{color:var(--t3)}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sb">
+  <div class="sb-logo">
+    <div class="sb-brand">
+      <div class="sb-icon">🛡️</div>
+      <div>
+        <div class="sb-name">CyberNix Aegis</div>
+        <div class="sb-sub">THREAT INTELLIGENCE SIEM</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-grp">
+    <div class="nav-lbl">Monitor</div>
+    <a href="/" class="nav-a {% if request.path=='/' %}on{% endif %}"><span class="nav-ic">⬡</span>Overview</a>
+    <a href="/sessions/" class="nav-a {% if '/sessions' in request.path %}on{% endif %}"><span class="nav-ic">◈</span>Sessions</a>
+    <a href="/alerts/" class="nav-a {% if '/alerts' in request.path %}on{% endif %}"><span class="nav-ic">⚠</span>Alerts</a>
+  </div>
+
+  <div class="nav-grp">
+    <div class="nav-lbl">Intelligence</div>
+    <a href="/ioc/" class="nav-a {% if '/ioc' in request.path %}on{% endif %}"><span class="nav-ic">◎</span>IOC Tracker</a>
+    <a href="/analytics/" class="nav-a {% if '/analytics' in request.path %}on{% endif %}"><span class="nav-ic">◫</span>Analytics</a>
+    <a href="/search/" class="nav-a {% if '/search' in request.path %}on{% endif %}"><span class="nav-ic">⌕</span>Search</a>
+  </div>
+
+  <div class="nav-grp">
+    <div class="nav-lbl">Manage</div>
+    <a href="/personas/" class="nav-a {% if '/personas' in request.path %}on{% endif %}"><span class="nav-ic">◉</span>Personas</a>
+  </div>
+
+  <div class="nav-grp">
+    <div class="nav-lbl">External</div>
+    <a href="http://localhost:5601" target="_blank" class="nav-a"><span class="nav-ic">⊞</span>Kibana SIEM ↗</a>
+  </div>
+
+  <div class="sb-bottom">
+    <div class="online-row"><span class="dot-pulse"></span><span class="online-txt">SYSTEM ONLINE</span></div>
+    <div class="persona-tag" id="sb-persona">LOADING...</div>
+    <div class="user-tag" id="sb-user">{{ session.get('user_email','') }}</div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="pg-title">{% block page_title %}DASHBOARD{% endblock %}</div>
+    <div class="tb-right">
+      <div class="live-pill"><span class="dot-pulse" style="width:5px;height:5px;margin:0"></span>LIVE FEED</div>
+      <div class="clk" id="clk"></div>
+      <a href="/logout" class="logout-btn">⏻ LOGOUT</a>
+    </div>
+  </div>
+  <div class="content">{% block content %}{% endblock %}</div>
+</div>
+
+<script>
+function tick(){const n=new Date();document.getElementById('clk').textContent=n.toISOString().replace('T',' ').slice(0,19)+' UTC';}
+setInterval(tick,1000);tick();
+function refreshPersona(){
+  fetch('/api/persona/active').then(r=>r.json()).then(d=>{
+    const el=document.getElementById('sb-persona');
+    if(el) el.textContent='PERSONA: '+(d.active||'unknown').replace(/_/g,' ').toUpperCase();
+  }).catch(()=>{});
+}
+setInterval(refreshPersona,6000);refreshPersona();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

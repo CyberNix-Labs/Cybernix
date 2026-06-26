@@ -1,0 +1,27 @@
+# ── Python cache ──────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# ── Logs (mounted as volume) ───────────────────────────────
+logs/
+
+# ── Keys & secrets ─────────────────────────────────────────
+*.key
+.env
+honeypot_rsa.key
+
+# ── Dev tools ──────────────────────────────────────────────
+.git/
+.gitignore
+*.md
+tests/
+.vscode/
+.idea/
+
+# ── OS files ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db

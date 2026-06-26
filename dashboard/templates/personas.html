@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Personas{% endblock %}
+{% block page_title %}PERSONA MANAGEMENT{% endblock %}
+{% block extra_css %}
+<style>
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.pc{background:rgba(7,16,32,.85);border:1px solid var(--b2);border-radius:8px;padding:18px;position:relative;overflow:hidden;transition:all .3s;animation:fadeUp .4s ease both}
+.pc.active{border-color:var(--a2);box-shadow:0 0 30px rgba(0,255,157,.2),inset 0 0 30px rgba(0,255,157,.04)}
+.pc.active::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--a2),transparent)}
+.pc:not(.active){opacity:.65}
+.pc:not(.active):hover{opacity:1;border-color:rgba(0,200,255,.3)}
+.p-hdr{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.p-ico{font-size:32px}
+.p-name{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px}
+.p-type{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);letter-spacing:1px}
+.p-row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid rgba(13,42,69,.4);font-size:12px}
+.p-row:last-of-type{border:none}
+.p-lbl{color:var(--t3);font-family:'Share Tech Mono',monospace;font-size:8px;min-width:65px;padding-top:2px;letter-spacing:1px}
+.p-val{color:var(--t2)}
+.active-badge{position:absolute;top:12px;right:12px;background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.3);border-radius:3px;padding:3px 8px;font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--a2);letter-spacing:2px;display:flex;align-items:center;gap:5px}
+.btn-act{width:100%;padding:9px;border-radius:4px;font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .25s;border:1px solid rgba(0,255,157,.4);color:var(--a2);background:rgba(0,255,157,.06);margin-top:14px}
+.btn-act:hover{background:rgba(0,255,157,.15);box-shadow:var(--glow2)}
+.btn-deact{width:100%;padding:9px;border-radius:4px;font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .25s;border:1px solid rgba(255,63,95,.4);color:var(--crit);background:rgba(255,63,95,.06);margin-top:14px}
+.btn-deact:hover{background:rgba(255,63,95,.12);box-shadow:var(--glow3)}
+#toast{position:fixed;bottom:22px;right:22px;z-index:9999;background:var(--bg2);border:1px solid var(--b2);border-radius:6px;padding:12px 18px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--a2);transform:translateY(70px);opacity:0;transition:all .3s;pointer-events:none;box-shadow:0 0 25px rgba(0,255,157,.2)}
+#toast.show{transform:translateY(0);opacity:1}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:14px">
+  <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);background:rgba(0,200,255,.05);border:1px solid rgba(0,200,255,.15);border-radius:4px;padding:10px 14px;">
+    ℹ Only <span style="color:var(--a2)">ONE</span> persona can be active at a time. Click ACTIVATE to switch — takes effect on the <span style="color:var(--accent)">next connection</span>. No restart required.
+  </div>
+</div>
+
+<div class="pg">
+{% for p in personas %}
+<div class="pc {% if p.id==active %}active{% endif %}" id="pc-{{ p.id }}">
+  {% if p.id==active %}
+  <div class="active-badge"><span class="dot-pulse" style="width:5px;height:5px;margin:0;background:var(--a2);box-shadow:0 0 6px var(--a2)"></span>ACTIVE</div>
+  {% endif %}
+  <div class="p-hdr">
+    <div class="p-ico">{{ p.icon }}</div>
+    <div>
+      <div class="p-name">{{ p.name }}</div>
+      <div class="p-type">{{ p.type }}</div>
+    </div>
+  </div>
+  <div class="p-row"><span class="p-lbl">SERVICES</span><span class="p-val">{{ p.services }}</span></div>
+  <div class="p-row"><span class="p-lbl">PORTS</span><span class="p-val mono" style="color:var(--accent)">{{ p.ports }}</span></div>
+  <div class="p-row"><span class="p-lbl">ID</span><span class="p-val mono" style="font-size:10px;color:var(--t3)">{{ p.id }}</span></div>
+  {% if p.id==active %}
+  <button class="btn-deact" onclick="setPersona('ubuntu_server')" {% if p.id=='ubuntu_server' %}disabled style="opacity:.4;cursor:not-allowed"{% endif %}>■ DEACTIVATE</button>
+  {% else %}
+  <button class="btn-act" onclick="setPersona('{{ p.id }}')">▶ ACTIVATE</button>
+  {% endif %}
+</div>
+{% endfor %}
+</div>
+
+<!-- How to switch instruction -->
+<div class="card" style="margin-top:4px">
+  <div class="st" style="margin-bottom:10px">How to Apply Persona Change</div>
+  <div style="font-family:'Share Tech Mono',monospace;font-size:11px;line-height:2;color:var(--t2)">
+    <span style="color:var(--t3)"># 1. Click ACTIVATE on any persona above</span><br>
+    <span style="color:var(--t3)"># 2. Disconnect your current SSH session</span><br>
+    <span style="color:var(--accent)">exit</span><br>
+    <span style="color:var(--t3)"># 3. Reconnect — new persona is instantly active</span><br>
+    <span style="color:var(--accent2)">ssh user@localhost -p 2222</span>
+  </div>
+</div>
+
+<div id="toast"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let busy=false;
+function setPersona(id){
+  if(busy)return;busy=true;
+  fetch('/api/persona/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persona_id:id})})
+  .then(r=>r.json()).then(d=>{
+    if(d.success){showToast('✓ Switched to: '+id.replace(/_/g,' ').toUpperCase());setTimeout(()=>location.reload(),700);}
+    else showToast('✗ Switch failed',true);
+  }).catch(()=>showToast('✗ Network error',true))
+  .finally(()=>{busy=false;});
+}
+function showToast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.color=err?'var(--crit)':'var(--a2)';
+  t.style.borderColor=err?'rgba(255,63,95,.4)':'rgba(0,255,157,.3)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+{% endblock %}

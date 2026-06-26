@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}IOC Tracker{% endblock %}
+{% block page_title %}IOC TRACKER — INDICATORS OF COMPROMISE{% endblock %}
+{% block content %}
+<div class="g3" style="margin-bottom:14px">
+  <div class="card"><div class="c-label">C2 IPs Found</div><div class="c-num" style="color:var(--crit)">{{ ioc.ip_count }}</div><div class="c-sub">public IPv4 addresses</div></div>
+  <div class="card"><div class="c-label">Malicious URLs</div><div class="c-num" style="color:var(--high)">{{ ioc.url_count }}</div><div class="c-sub">wget/curl targets</div></div>
+  <div class="card"><div class="c-label">Cred Files Hit</div><div class="c-num" style="color:var(--med)">{{ ioc.cred_files|length }}</div><div class="c-sub">credential files accessed</div></div>
+</div>
+
+<div class="g2">
+  <!-- C2 IPs -->
+  <div class="card">
+    <div class="sh"><div class="st">🌐 C2 IP Addresses</div><span class="badge b-crit">{{ ioc.ip_count }} found</span></div>
+    {% if ioc.c2_ips %}
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>IP Address</th><th>Risk</th></tr></thead>
+      <tbody>
+      {% for ip in ioc.c2_ips %}
+      <tr>
+        <td class="mono" style="color:var(--t3)">{{ loop.index }}</td>
+        <td class="mono" style="color:var(--crit)">{{ ip }}</td>
+        <td><span class="badge b-crit">HIGH</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p style="color:var(--t3);font-size:12px;padding:20px 0;text-align:center">No external IPs detected yet</p>{% endif %}
+  </div>
+
+  <!-- Malicious URLs -->
+  <div class="card">
+    <div class="sh"><div class="st">🔗 Malicious URLs</div><span class="badge b-high">{{ ioc.url_count }} found</span></div>
+    {% if ioc.urls %}
+    {% for url in ioc.urls %}
+    <div style="padding:6px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <div class="mono" style="color:var(--high);font-size:11px;word-break:break-all">{{ url[:80] }}</div>
+    </div>
+    {% endfor %}
+    {% else %}<p style="color:var(--t3);font-size:12px;padding:20px 0;text-align:center">No URLs detected yet</p>{% endif %}
+  </div>
+</div>
+
+<div class="g2">
+  <!-- Credential files -->
+  <div class="card">
+    <div class="sh"><div class="st">🔑 Credential Files Accessed</div></div>
+    {% if ioc.cred_files %}
+    {% for f in ioc.cred_files %}
+    <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <span style="font-size:14px">🗝️</span>
+      <span class="mono" style="color:var(--med)">{{ f }}</span>
+      <span class="badge b-med" style="margin-left:auto">SENSITIVE</span>
+    </div>
+    {% endfor %}
+    {% else %}<p style="color:var(--t3);font-size:12px;padding:20px 0;text-align:center">No credential files accessed</p>{% endif %}
+  </div>
+
+  <!-- MITRE coverage -->
+  <div class="card">
+    <div class="sh"><div class="st">⚔ MITRE ATT&CK Summary</div><a href="/analytics/" class="btn" style="font-size:10px;padding:3px 7px">Full →</a></div>
+    {% for t in mitre[:8] %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <span class="mono" style="color:var(--accent);font-size:10px">{{ t.technique_id }}</span>
+      <span style="font-size:11px;color:var(--t2)">{{ t.technique_name }}</span>
+      <span class="badge b-purple">{{ t.count }}</span>
+    </div>
+    {% else %}<p style="color:var(--t3);font-size:12px;text-align:center;padding:20px 0">No MITRE data</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

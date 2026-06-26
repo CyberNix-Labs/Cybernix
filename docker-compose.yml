@@ -1,0 +1,170 @@
+# ============================================================
+#  docker-compose.yml  —  Full Stack Orchestration
+#  Adaptive Generative AI Honeypot  |  Module 6
+#
+#  Services:
+#    honeypot    — main honeypot application
+#    elasticsearch — SIEM backend
+#    kibana      — SIEM dashboard
+#    nginx       — reverse proxy for dashboard
+#
+#  Usage:
+#    docker-compose up -d               # start all services
+#    docker-compose up -d --scale honeypot=3   # 3 honeypot instances
+#    docker-compose down                # stop everything
+#    docker-compose logs -f honeypot    # live logs
+# ============================================================
+
+version: '3.8'
+
+# ── Shared network ─────────────────────────────────────────
+networks:
+  honeypot-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.23.0.0/16
+
+# ── Persistent volumes ─────────────────────────────────────
+volumes:
+  honeypot-logs:
+    driver: local
+  elastic-data:
+    driver: local
+
+# ── Services ───────────────────────────────────────────────
+services:
+
+  # ── Honeypot Application ─────────────────────────────────
+  honeypot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-honeypot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - LLM_BACKEND=${LLM_BACKEND:-groq}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - ACTIVE_PERSONA=${ACTIVE_PERSONA:-ubuntu_server}
+      - ELASTIC_ENABLED=${ELASTIC_ENABLED:-true}
+      - ELASTIC_HOST=http://elasticsearch:9200
+      - SYSLOG_ENABLED=${SYSLOG_ENABLED:-false}
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - LOG_DIR=/app/logs
+    ports:
+      - "${SSH_PORT:-2222}:2222"
+      - "${TELNET_PORT:-2323}:2323"
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - honeypot-logs:/app/logs
+    networks:
+      - honeypot-net
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Elasticsearch ─────────────────────────────────────────
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    container_name: honeypot-elastic
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - cluster.name=honeypot-cluster
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elastic-data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - honeypot-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ── Kibana ────────────────────────────────────────────────
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    container_name: honeypot-kibana
+    restart: unless-stopped
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=honeypot-kibana
+      - LOGGING_ROOT_LEVEL=warn
+    ports:
+      - "5601:5601"
+    networks:
+      - honeypot-net
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # ── Nginx Reverse Proxy ───────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: honeypot-nginx
+    restart: unless-stopped
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    networks:
+      - honeypot-net
+    depends_on:
+      - kibana
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── CyberNix Aegis SIEM Dashboard ────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cybernix-aegis
+    restart: unless-stopped
+    command: ["python", "dashboard/app.py"]
+    env_file:
+      - .env
+    environment:
+      - DASHBOARD_PORT=5000
+      - LOG_DIR=/app/logs
+    ports:
+      - "5000:5000"
+    volumes:
+      - honeypot-logs:/app/logs
+    networks:
+      - honeypot-net
+    depends_on:
+      - honeypot
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/login')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

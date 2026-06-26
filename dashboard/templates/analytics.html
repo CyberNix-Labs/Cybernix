@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}THREAT ANALYTICS{% endblock %}
+{% block content %}
+<div class="g2">
+  <div class="card"><div class="st" style="margin-bottom:12px">Command Classification</div><canvas id="barChart" height="260"></canvas></div>
+  <div class="card"><div class="st" style="margin-bottom:12px">Event Distribution</div><canvas id="pieChart" height="260"></canvas></div>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="st" style="margin-bottom:12px">Event Timeline (Hourly)</div>
+    <canvas id="tlChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="st" style="margin-bottom:12px">MITRE ATT&CK Techniques</div>
+    {% for t in mitre %}
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;align-items:center">
+        <span class="mono" style="color:var(--accent);font-size:10px">{{ t.technique_id }}</span>
+        <span style="font-size:11px;color:var(--t2)">{{ t.technique_name }}</span>
+        <span class="mono" style="color:var(--t3);font-size:10px">{{ t.tactic }} · {{ t.count }}</span>
+      </div>
+      <div class="bar-t">
+        {% set mx=mitre[0].count if mitre else 1 %}
+        <div class="bar-f" style="width:{{ ((t.count/mx)*100)|int }}%;background:linear-gradient(90deg,var(--accent),var(--a2))"></div>
+      </div>
+    </div>
+    {% else %}<p style="color:var(--t3);font-size:12px;text-align:center;padding:30px 0">No MITRE data yet</p>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="st" style="margin-bottom:12px">Full Statistics</div>
+  <div class="g3">
+    {% for lbl,val,col in [('Total Events',stats.total_events,'var(--accent)'),('Connections',stats.connections,'var(--a2)'),('Commands',stats.commands,'var(--text)'),('Alerts',stats.alerts,'var(--crit)'),('Cred Harvests',stats.cred_harvests,'var(--med)'),('Exfil Attempts',stats.exfil_attempts,'var(--high)'),('IOCs Detected',stats.iocs_detected,'var(--a2)'),('Avg Threat Score',stats.avg_threat_score,'var(--med)'),('Max Threat Score',stats.max_threat_score,'var(--crit)')] %}
+    <div style="padding:10px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">{{ lbl|upper }}</div>
+      <div class="mono" style="font-size:18px;color:{{ col }}">{{ val }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const COLS=['#00c8ff','#00ff9d','#ff3f5f','#ffb400','#ff7b3f','#a855f7','#fd79a8','#74b9ff','#55efc4'];
+const cls={{ stats.classifications|tojson }};
+if(Object.keys(cls).length){
+  new Chart(document.getElementById('barChart'),{type:'bar',data:{labels:Object.keys(cls).map(l=>l.replace(/_/g,' ').toUpperCase()),datasets:[{data:Object.values(cls),backgroundColor:COLS,borderRadius:4,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:8}}},y:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:9}},grid:{color:'rgba(13,42,69,.4)'}}}}});
+}
+const ev={connection:{{ stats.connections }},command:{{ stats.commands }},threat_alert:{{ stats.alerts }},cred_harvest:{{ stats.cred_harvests }},exfil_attempt:{{ stats.exfil_attempts }},ioc_detected:{{ stats.iocs_detected }}};
+new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:Object.keys(ev).map(l=>l.toUpperCase()),datasets:[{data:Object.values(ev),backgroundColor:COLS,borderColor:'#071020',borderWidth:2}]},options:{responsive:true,plugins:{legend:{labels:{color:'#3a6080',font:{family:'Share Tech Mono',size:8}}}}}});
+const tl={{ timeline|tojson }};
+if((tl.labels||[]).length){
+  new Chart(document.getElementById('tlChart'),{type:'line',data:{labels:tl.labels,datasets:[{data:tl.values,borderColor:'#00c8ff',backgroundColor:'rgba(0,200,255,.1)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#00c8ff',fill:true,tension:.3}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:8}}},y:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:9}},grid:{color:'rgba(13,42,69,.4)'}}}}});
+}
+</script>
+{% endblock %}

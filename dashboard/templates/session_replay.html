@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Replay {{ session_id }}{% endblock %}
+{% block page_title %}SESSION REPLAY — {{ session_id }}{% endblock %}
+{% block extra_css %}
+<style>
+#terminal{background:#010d18;border-radius:4px;padding:18px;height:430px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:13px;line-height:1.9}
+.t-entry{animation:tIn .2s ease}
+@keyframes tIn{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:none}}
+.t-prompt{color:var(--accent)}.t-cmd{color:var(--a2)}.t-resp{color:var(--t2);white-space:pre-wrap;padding-left:18px;font-size:11px}.t-alert{color:var(--crit);font-size:10px;padding-left:18px}
+#cur{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:middle;animation:blink 1s infinite}
+</style>
+{% endblock %}
+{% block content %}
+<div style="display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap">
+  <a href="/sessions/{{ session_id }}" class="btn">← Back</a>
+  <button class="btn btn-g" id="playBtn" onclick="play()">▶ Play</button>
+  <button class="btn" onclick="reset()">↺ Reset</button>
+  <label style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3)">Speed:
+    <select id="spd" style="background:var(--bg2);color:var(--text);border:1px solid var(--b2);padding:3px 6px;font-family:'Share Tech Mono',monospace;margin-left:4px">
+      <option value="2000">0.5x</option><option value="1000" selected>1x</option><option value="400">2x</option><option value="150">5x</option>
+    </select>
+  </label>
+  <span id="prog" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3)"></span>
+</div>
+<div class="card" style="padding:0;border-color:rgba(0,200,255,.2)">
+  <div id="terminal">
+    <div style="color:var(--t3);font-size:10px;margin-bottom:10px">─── SESSION {{ session_id }} | IP: {% if session %}{{ session.ip }}{% endif %} | {{ session.persona_name if session else '' }} ───</div>
+    <span id="cur"></span>
+  </div>
+</div>
+<script>
+const cmds={{ (session.commands if session and session.commands else [])|tojson }};
+let idx=0,timer=null;
+const term=document.getElementById('terminal'),prog=document.getElementById('prog');
+function play(){if(timer)return;document.getElementById('playBtn').innerHTML='⏸ Playing';document.getElementById('playBtn').onclick=pause;step();}
+function pause(){clearTimeout(timer);timer=null;document.getElementById('playBtn').innerHTML='▶ Resume';document.getElementById('playBtn').onclick=play;}
+function reset(){clearTimeout(timer);timer=null;idx=0;term.innerHTML='<span id="cur"></span>';prog.textContent='';document.getElementById('playBtn').innerHTML='▶ Play';document.getElementById('playBtn').onclick=play;}
+function step(){
+  if(idx>=cmds.length){document.getElementById('playBtn').innerHTML='✓ Complete';document.getElementById('cur').style.display='none';return;}
+  const c=cmds[idx],cur=document.getElementById('cur'),delay=parseInt(document.getElementById('spd').value);
+  const r=document.createElement('div');r.className='t-entry';
+  r.innerHTML=`<span class="t-prompt">user@honeypot:~$ </span><span class="t-cmd">${esc(c.command||'')}</span>`;
+  term.insertBefore(r,cur);
+  if(c.response){const rr=document.createElement('div');rr.className='t-resp t-entry';rr.textContent=(c.response||'').slice(0,400);term.insertBefore(rr,cur);}
+  if((c.threat_score||0)>=50){const al=document.createElement('div');al.className='t-alert t-entry';al.innerHTML=`  ⚠ SCORE: ${c.threat_score} | CLASS: ${c.classification||'?'}`;term.insertBefore(al,cur);}
+  idx++;prog.textContent=`${idx} / ${cmds.length}`;term.scrollTop=term.scrollHeight;
+  timer=setTimeout(step,delay);
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+{% endblock %}

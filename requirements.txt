@@ -1,0 +1,18 @@
+# ── Core ──────────────────────────────────────
+paramiko>=3.0.0
+pyyaml>=6.0
+
+# ── LLM Backends ──────────────────────────────
+groq>=0.4.0
+openai>=1.0.0
+requests>=2.31.0
+
+# ── Module 5: Logging & SIEM ──────────────────
+# (stdlib only: json, logging, re, socket, threading, urllib)
+# Optional SIEM integrations:
+# elasticsearch>=8.0.0    # Elastic SIEM
+# splunk-sdk>=1.7.0       # Splunk (alternative to HEC)
+
+# ── Testing ────────────────────────────────────
+pytest>=7.0.0
+flask>=3.0.0

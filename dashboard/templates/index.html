@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}THREAT INTELLIGENCE OVERVIEW{% endblock %}
+{% block extra_css %}
+<style>
+#cmd-feed{background:#010d18;border-radius:4px;padding:14px;height:360px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.9}
+.ce{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid rgba(13,42,69,.4);animation:slideIn .25s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.ce-t{color:var(--t3);min-width:72px;font-size:10px;padding-top:2px}
+.ce-ip{color:var(--accent);min-width:100px;font-size:10px;padding-top:2px}
+.ce-cmd{color:var(--a2);flex:1;word-break:break-all}
+.ce-sc{font-size:10px;padding-top:2px;min-width:28px;text-align:right}
+.ce-cl{font-size:8px;padding-top:3px}
+.kpi-icon{font-size:22px;margin-bottom:8px}
+.pulse-num{transition:transform .3s ease}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- KPI Row 1 -->
+<div class="g4">
+  <div class="card">
+    <div class="kpi-icon">⚡</div>
+    <div class="c-label">Total Events</div>
+    <div class="c-num" style="color:var(--accent)" id="k-total">{{ stats.total_events }}</div>
+    <div class="c-sub">all event types combined</div>
+  </div>
+  <div class="card">
+    <div class="kpi-icon">🔗</div>
+    <div class="c-label">Connections</div>
+    <div class="c-num" style="color:var(--a2)" id="k-conn">{{ stats.connections }}</div>
+    <div class="c-sub">SSH / Telnet / HTTP</div>
+  </div>
+  <div class="card">
+    <div class="kpi-icon">🚨</div>
+    <div class="c-label">Alerts Fired</div>
+    <div class="c-num" style="color:var(--crit)" id="k-alerts">{{ stats.alerts }}</div>
+    <div class="c-sub">from 20 active rules</div>
+  </div>
+  <div class="card">
+    <div class="kpi-icon">🔑</div>
+    <div class="c-label">Cred Harvests</div>
+    <div class="c-num" style="color:var(--med)" id="k-creds">{{ stats.cred_harvests }}</div>
+    <div class="c-sub">credential access attempts</div>
+  </div>
+</div>
+
+<!-- KPI Row 2 -->
+<div class="g4">
+  <div class="card">
+    <div class="c-label">Commands Logged</div>
+    <div class="c-num" style="font-size:26px" id="k-cmds">{{ stats.commands }}</div>
+    <div class="c-sub">attacker commands</div>
+  </div>
+  <div class="card">
+    <div class="c-label">Exfil Attempts</div>
+    <div class="c-num" style="font-size:26px;color:var(--a5)" id="k-exfil">{{ stats.exfil_attempts }}</div>
+    <div class="c-sub">data exfiltration</div>
+  </div>
+  <div class="card">
+    <div class="c-label">IOCs Detected</div>
+    <div class="c-num" style="font-size:26px;color:var(--a2)" id="k-ioc">{{ stats.iocs_detected }}</div>
+    <div class="c-sub">indicators of compromise</div>
+  </div>
+  <div class="card">
+    <div class="c-label">Max Threat Score</div>
+    <div class="c-num" style="font-size:26px;color:var(--crit)" id="k-score">{{ stats.max_threat_score }}</div>
+    <div class="c-sub">avg: {{ stats.avg_threat_score }}</div>
+  </div>
+</div>
+
+<!-- Live feed + right column -->
+<div class="g21">
+  <div class="card">
+    <div class="sh">
+      <div class="st">⚡ Live Command Feed</div>
+      <div style="display:flex;gap:8px">
+        <div class="live-pill" style="font-size:8px"><span class="dot-pulse" style="width:5px;height:5px;margin:0"></span>AUTO</div>
+        <button class="btn" onclick="document.getElementById('cmd-feed').innerHTML=''" style="font-size:10px;padding:3px 8px">Clear</button>
+      </div>
+    </div>
+    <div id="cmd-feed">
+      {% for cmd in commands %}
+      <div class="ce">
+        <span class="ce-t">{{ cmd.timestamp[11:19] if cmd.timestamp else '--:--' }}</span>
+        <span class="ce-ip">{{ cmd.ip or '0.0.0.0' }}</span>
+        <span class="ce-cmd">$ {{ (cmd.command or '')[:80] }}</span>
+        <span class="ce-sc" style="color:{% if (cmd.threat_score or 0)>=50 %}var(--crit){% elif (cmd.threat_score or 0)>=25 %}var(--med){% else %}var(--t3){% endif %}">{{ cmd.threat_score or 0 }}</span>
+        {% if cmd.classification %}<span class="badge b-info ce-cl">{{ cmd.classification[:7] }}</span>{% endif %}
+      </div>
+      {% else %}
+      <div style="color:var(--t3);text-align:center;padding:50px 0;font-size:11px">
+        Waiting for commands...<br>SSH into port 2222 to start
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <!-- Classification donut -->
+    <div class="card">
+      <div class="st" style="margin-bottom:10px">Attack Classification</div>
+      <canvas id="clsChart" height="190"></canvas>
+    </div>
+    <!-- Top IPs -->
+    <div class="card">
+      <div class="st" style="margin-bottom:10px">Top Attacker IPs</div>
+      {% for ip,count in stats.top_ips[:5] %}
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+          <span class="mono" style="color:var(--accent);font-size:11px">{{ ip }}</span>
+          <span class="mono" style="color:var(--t3);font-size:10px">{{ count }}</span>
+        </div>
+        <div class="bar-t">
+          {% set mx=stats.top_ips[0][1] if stats.top_ips else 1 %}
+          <div class="bar-f" style="width:{{ ((count/mx)*100)|int }}%;background:var(--accent)"></div>
+        </div>
+      </div>
+      {% else %}
+      <p style="color:var(--t3);font-size:11px;text-align:center;padding:8px 0">No data yet</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Timeline + MITRE -->
+<div class="g2">
+  <div class="card">
+    <div class="st" style="margin-bottom:12px">Event Timeline</div>
+    <canvas id="tlChart" height="180"></canvas>
+  </div>
+  <div class="card">
+    <div class="sh">
+      <div class="st">MITRE ATT&CK Coverage</div>
+      <a href="/analytics/" class="btn" style="font-size:10px;padding:3px 8px">Full →</a>
+    </div>
+    {% for t in mitre[:7] %}
+    <div style="margin-bottom:9px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;align-items:center">
+        <span class="mono" style="color:var(--accent);font-size:10px">{{ t.technique_id }}</span>
+        <span style="font-size:11px;color:var(--t2)">{{ t.technique_name }}</span>
+        <span class="mono" style="color:var(--t3);font-size:10px">{{ t.count }}</span>
+      </div>
+      <div class="bar-t">
+        {% set mx=mitre[0].count if mitre else 1 %}
+        <div class="bar-f" style="width:{{ ((t.count/mx)*100)|int }}%;background:linear-gradient(90deg,var(--accent),var(--a2))"></div>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--t3);font-size:11px;text-align:center;padding:20px 0">No MITRE data yet</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent alerts -->
+<div class="card">
+  <div class="sh">
+    <div class="st">Recent Alerts</div>
+    <a href="/alerts/" class="btn" style="font-size:10px;padding:3px 8px">View All →</a>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Time</th><th>Rule</th><th>Severity</th><th>Session</th><th>IP</th><th>Command</th></tr></thead>
+      <tbody id="alert-tbody">
+      {% for a in alerts %}
+      <tr>
+        <td class="mono" style="font-size:9px;color:var(--t3)">{{ a.timestamp[11:19] if a.timestamp else '-' }}</td>
+        <td style="font-size:12px">{{ a.rule_name[:26] if a.rule_name else '-' }}</td>
+        <td><span class="badge b-{{ a.severity or 'info' }}">{{ (a.severity or '?')|upper }}</span></td>
+        <td class="mono" style="font-size:10px">{% if a.session_id %}<a href="/sessions/{{ a.session_id }}" style="color:var(--accent);text-decoration:none">{{ a.session_id[:8] }}</a>{% else %}-{% endif %}</td>
+        <td class="mono" style="color:var(--a2);font-size:10px">{{ a.ip or '-' }}</td>
+        <td class="mono" style="font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t2)">{{ a.command or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--t3)">No alerts yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const COLS=['#00c8ff','#00ff9d','#ff3f5f','#ffb400','#ff7b3f','#a855f7','#fd79a8','#74b9ff','#55efc4'];
+const feed=document.getElementById('cmd-feed');
+
+// Classification donut
+const clsData={{ stats.classifications|tojson }};
+if(Object.keys(clsData).length){
+  new Chart(document.getElementById('clsChart'),{
+    type:'doughnut',
+    data:{labels:Object.keys(clsData).map(l=>l.replace(/_/g,' ').toUpperCase()),datasets:[{data:Object.values(clsData),backgroundColor:COLS,borderColor:'#071020',borderWidth:2}]},
+    options:{responsive:true,plugins:{legend:{labels:{color:'#3a6080',font:{family:'Share Tech Mono',size:8},padding:6}}}}
+  });
+}
+
+// Timeline bar
+const tlData={{ timeline|tojson }};
+const tlLabels=tlData.labels||[];const tlVals=tlData.values||[];
+if(tlLabels.length){
+  new Chart(document.getElementById('tlChart'),{
+    type:'bar',
+    data:{labels:tlLabels,datasets:[{data:tlVals,backgroundColor:'rgba(0,200,255,.4)',borderColor:'#00c8ff',borderWidth:1,borderRadius:3}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:8}}},y:{ticks:{color:'#3a6080',font:{family:'Share Tech Mono',size:9}},grid:{color:'rgba(13,42,69,.4)'}}}}
+  });
+}
+
+// Live command polling
+let lastTs='';
+function pollCmds(){
+  fetch('/api/commands').then(r=>r.json()).then(cmds=>{
+    if(!cmds.length)return;
+    const newest=cmds[0].timestamp||'';
+    if(newest===lastTs)return;
+    lastTs=newest;
+    feed.innerHTML='';
+    cmds.slice(0,30).forEach(c=>{
+      const sc=c.threat_score||0;
+      const scColor=sc>=50?'var(--crit)':sc>=25?'var(--med)':'var(--t3)';
+      const cl=c.classification||'';
+      const div=document.createElement('div');div.className='ce';
+      div.innerHTML=`<span class="ce-t">${(c.timestamp||'').slice(11,19)}</span><span class="ce-ip">${c.ip||'0.0.0.0'}</span><span class="ce-cmd">$ ${esc((c.command||'').slice(0,80))}</span><span class="ce-sc" style="color:${scColor}">${sc}</span>${cl?`<span class="badge b-info ce-cl">${cl.slice(0,7)}</span>`:''}`;
+      feed.appendChild(div);
+    });
+  }).catch(()=>{});
+}
+setInterval(pollCmds,4000);
+
+// KPI polling
+function pollStats(){
+  fetch('/api/stats').then(r=>r.json()).then(s=>{
+    const map={'k-total':s.total_events,'k-conn':s.connections,'k-alerts':s.alerts,'k-creds':s.cred_harvests,'k-cmds':s.commands,'k-exfil':s.exfil_attempts,'k-ioc':s.iocs_detected,'k-score':s.max_threat_score};
+    Object.entries(map).forEach(([id,val])=>{
+      const el=document.getElementById(id);
+      if(el&&el.textContent!=String(val)){el.textContent=val;el.style.transform='scale(1.18)';setTimeout(()=>el.style.transform='',300);}
+    });
+  }).catch(()=>{});
+}
+setInterval(pollStats,8000);
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+{% endblock %}

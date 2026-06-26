@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block page_title %}ATTACKER SESSIONS{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="sh"><div class="st">{{ sessions|length }} sessions recorded</div></div>
+  <div class="tw"><table>
+    <thead><tr><th>Session ID</th><th>IP</th><th>Protocol</th><th>Persona</th><th>Commands</th><th>Score</th><th>Flagged</th><th>Duration</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+    <tr>
+      <td class="mono" style="color:var(--accent);font-size:10px">{{ s.id or '-' }}</td>
+      <td class="mono">{{ s.ip or '-' }}</td>
+      <td><span class="badge b-info">{{ (s.protocol or 'SSH')|upper }}</span></td>
+      <td style="font-size:11px;color:var(--t3)">{{ s.persona_name or 'unknown' }}</td>
+      <td class="mono">{{ s.commands|length if s.commands else 0 }}</td>
+      <td>{% set sc=s.threat_score or 0 %}<span class="mono" style="color:{% if sc>=75 %}var(--crit){% elif sc>=50 %}var(--med){% else %}var(--a2){% endif %}">{{ sc }}</span></td>
+      <td>{% if s.flagged %}<span class="badge b-crit">⚠ YES</span>{% else %}<span class="badge b-low">NO</span>{% endif %}</td>
+      <td class="mono" style="color:var(--t3);font-size:10px">{{ "%.1f"|format(s.duration_sec or 0) }}s</td>
+      <td style="display:flex;gap:5px">
+        <a href="/sessions/{{ s.id }}" class="btn" style="font-size:10px;padding:3px 7px">Detail</a>
+        <a href="/sessions/{{ s.id }}/replay" class="btn btn-g" style="font-size:10px;padding:3px 7px">▶ Replay</a>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--t3)">No sessions yet — SSH into port 2222</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

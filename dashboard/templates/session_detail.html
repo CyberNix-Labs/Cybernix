@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Session {{ session_id }}{% endblock %}
+{% block page_title %}SESSION DETAIL — {{ session_id }}{% endblock %}
+{% block content %}
+{% if session %}
+<div class="g4" style="margin-bottom:14px">
+  <div class="card"><div class="c-label">IP Address</div><div style="font-family:'Share Tech Mono',monospace;font-size:18px;color:var(--accent)">{{ session.ip }}</div></div>
+  <div class="card"><div class="c-label">Threat Score</div>{% set sc=session.threat_score or 0 %}<div class="c-num" style="color:{% if sc>=75 %}var(--crit){% elif sc>=50 %}var(--med){% else %}var(--a2){% endif %}">{{ sc }}</div></div>
+  <div class="card"><div class="c-label">Commands</div><div class="c-num">{{ session.commands|length if session.commands else 0 }}</div></div>
+  <div class="card"><div class="c-label">Duration</div><div class="c-num" style="font-size:24px">{{ "%.1f"|format(session.duration_sec or 0) }}s</div></div>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="sh"><div class="st">Session Info</div><a href="/sessions/{{ session_id }}/replay" class="btn btn-g">▶ Replay</a></div>
+    <table style="font-size:13px">
+      {% for lbl,val in [('Protocol',session.protocol or 'SSH'),('Persona',session.persona_name or 'unknown'),('Skill Level',session.skill_level or 'unknown'),('Tool Guess',session.tool_guess or 'manual'),('Flagged','YES ⚠' if session.flagged else 'NO'),('Lures Hit',session.lure_triggers|length if session.lure_triggers else 0)] %}
+      <tr><td style="color:var(--t3);padding:6px 0;width:110px;font-size:12px">{{ lbl }}</td><td class="mono">{{ val }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <div class="st" style="margin-bottom:10px">Auth Attempts</div>
+    {% if session.auth_attempts %}
+    <div class="tw"><table><thead><tr><th>Username</th><th>Password</th></tr></thead><tbody>
+    {% for a in session.auth_attempts[:10] %}
+    <tr><td class="mono" style="color:var(--accent)">{{ a.username }}</td><td class="mono" style="color:var(--med)">{{ a.password }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<p style="color:var(--t3);font-size:12px">No auth attempts recorded</p>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <div class="st" style="margin-bottom:12px">Command History</div>
+  {% if session.commands %}
+  <div style="font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.9">
+    {% for cmd in session.commands %}
+    <div style="display:flex;gap:12px;padding:5px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <span style="color:var(--t3);min-width:26px">{{ loop.index }}</span>
+      <span style="color:var(--a2)">$</span>
+      <span style="color:var(--text);flex:1">{{ cmd.command }}</span>
+      {% if cmd.threat_score %}<span style="color:{% if cmd.threat_score>=50 %}var(--crit){% else %}var(--t3){% endif %};font-size:10px">{{ cmd.threat_score }}</span>{% endif %}
+      {% if cmd.classification %}<span class="badge b-info" style="font-size:8px">{{ cmd.classification[:10] }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p style="color:var(--t3)">No commands recorded</p>{% endif %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:60px">
+  <p style="color:var(--t3)">Session {{ session_id }} not found</p>
+  <a href="/sessions/" class="btn" style="margin-top:16px">← Back</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,228 @@
+# ============================================================
+#  logging/rules/alert_rules.yaml
+#  Configurable Alert Rules  |  Module 5
+#  Edit this file to add, modify, or disable rules.
+#  Reload at runtime: alert_engine.load_rules()
+# ============================================================
+
+rules:
+
+  # ── Threat Score Rules ────────────────────────────────────
+  - id: R001
+    name: "High Threat Score"
+    description: "Session threat score exceeded 60 — likely malicious"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      min_threat_score: 60
+    tags: [threat_score]
+
+  - id: R001b
+    name: "Critical Threat Score"
+    description: "Session threat score exceeded 85 — highly malicious"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      min_threat_score: 85
+    tags: [threat_score, critical]
+
+  # ── Credential Access Rules ───────────────────────────────
+  - id: R002
+    name: "Credential Lure Triggered"
+    description: "Attacker accessed a credential lure file"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      lure_triggered: true
+    tags: [credential_access, lure]
+
+  - id: R003
+    name: "Credential Harvesting Detected"
+    description: "Attacker reading sensitive credential files"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      cred_harvest: true
+    tags: [credential_access, T1552]
+
+  - id: R004
+    name: "SSH Private Key Access"
+    description: "Attacker attempting to read SSH private key"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["id_rsa", "id_ed25519", "id_ecdsa"]
+    tags: [credential_access, ssh, T1552.004]
+
+  - id: R005
+    name: "Database Credentials Exposed"
+    description: "Attacker read database credential file"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: [".pgpass", "pg_hba.conf", "mysql_history", "my.cnf"]
+    tags: [database, credential_access, T1552.001]
+
+  # ── Execution Rules ───────────────────────────────────────
+  - id: R006
+    name: "Malware Download Attempt"
+    description: "wget or curl used to download external payload"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["wget http", "wget https", "curl http", "curl https"]
+    tags: [execution, ingress_tool, T1105]
+
+  - id: R007
+    name: "Python Execution"
+    description: "Python interpreter invoked — possible scripted attack"
+    severity: medium
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["python3 -c", "python -c", "python3 -m"]
+    tags: [execution, T1059.006]
+
+  - id: R008
+    name: "Chmod Executable"
+    description: "File made executable — likely payload setup"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["chmod +x", "chmod 777", "chmod 755"]
+    tags: [execution, T1222]
+
+  # ── Privilege Escalation ──────────────────────────────────
+  - id: R009
+    name: "Privilege Escalation Attempt"
+    description: "sudo or su command used"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["sudo ", "su root", "su -", "sudo su"]
+    tags: [privilege_escalation, T1548]
+
+  # ── Exfiltration Rules ────────────────────────────────────
+  - id: R010
+    name: "Data Exfiltration Attempt"
+    description: "Possible data exfiltration command detected"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      exfil_attempt: true
+    tags: [exfiltration, T1041]
+
+  - id: R011
+    name: "Database Dump"
+    description: "pg_dump or mysqldump used — data exfiltration likely"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["pg_dump", "mysqldump", "mongodump"]
+    tags: [exfiltration, database, T1005]
+
+  # ── Persistence Rules ─────────────────────────────────────
+  - id: R012
+    name: "Cron Persistence"
+    description: "Crontab modified — attacker establishing persistence"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["crontab -e", "crontab -l", "/etc/cron"]
+    tags: [persistence, T1053.003]
+
+  - id: R013
+    name: "New User Created"
+    description: "useradd or adduser — backdoor account creation"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["useradd", "adduser", "net user /add"]
+    tags: [persistence, T1136.001]
+
+  - id: R014
+    name: "SSH Key Planted"
+    description: "authorized_keys written — SSH backdoor planted"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["authorized_keys", ">> ~/.ssh", ".ssh/authorized"]
+    tags: [persistence, T1098.004]
+
+  # ── Lateral Movement ──────────────────────────────────────
+  - id: R015
+    name: "Lateral Movement via SSH"
+    description: "SSH connection initiated to another host"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["ssh ", "scp ", "rsync -e ssh"]
+    tags: [lateral_movement, T1021.004]
+
+  # ── Impact / Destruction ──────────────────────────────────
+  - id: R016
+    name: "Destructive Command"
+    description: "rm -rf, mkfs, or dd detected — data destruction attempt"
+    severity: critical
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["rm -rf", "mkfs", "dd if=", "shred", "wipe"]
+    tags: [impact, T1485]
+
+  # ── Web Application Rules ─────────────────────────────────
+  - id: R017
+    name: "WordPress Admin Access"
+    description: "HTTP request to WordPress admin panel"
+    severity: medium
+    enabled: true
+    conditions:
+      event_type: http_request
+      path_contains: ["/wp-admin", "/wp-login.php"]
+    tags: [web, wordpress, T1190]
+
+  - id: R018
+    name: "phpMyAdmin Access"
+    description: "HTTP request to phpMyAdmin panel"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: http_request
+      path_contains: ["/phpmyadmin", "/pma", "/myadmin"]
+    tags: [web, database, T1190]
+
+  - id: R019
+    name: "Sensitive File Request"
+    description: "HTTP request for sensitive file (wp-config, .env, etc.)"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: http_request
+      path_contains: ["wp-config.php", ".env", ".git/config", "/.ssh/", "/etc/passwd"]
+    tags: [web, credential_access, T1552]
+
+  # ── Recon Rules ───────────────────────────────────────────
+  - id: R020
+    name: "Password File Read"
+    description: "Attacker reading /etc/passwd or /etc/shadow"
+    severity: high
+    enabled: true
+    conditions:
+      event_type: command
+      command_contains: ["cat /etc/passwd", "cat /etc/shadow", "/etc/shadow"]
+    tags: [reconnaissance, credential_access, T1087.001]

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}ALERT INBOX{% endblock %}
+{% block content %}
+<div class="g4" style="margin-bottom:14px">
+  <div class="card"><div class="c-label">Total Alerts</div><div class="c-num" style="color:var(--crit)">{{ stats.total }}</div></div>
+  <div class="card"><div class="c-label">Critical</div><div class="c-num" style="font-size:26px;color:var(--crit)">{{ stats.critical }}</div></div>
+  <div class="card"><div class="c-label">High</div><div class="c-num" style="font-size:26px;color:var(--high)">{{ stats.high }}</div></div>
+  <div class="card"><div class="c-label">Medium / Low</div><div class="c-num" style="font-size:26px;color:var(--med)">{{ stats.medium + stats.low }}</div></div>
+</div>
+
+<!-- Top rules -->
+<div class="g2">
+  <div class="card">
+    <div class="st" style="margin-bottom:12px">Top Fired Rules</div>
+    {% for rule,count in stats.by_rule.items() %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(13,42,69,.4)">
+      <span style="font-size:12px;color:var(--t2)">{{ rule[:35] }}</span>
+      <span class="badge b-crit">{{ count }}</span>
+    </div>
+    {% else %}<p style="color:var(--t3);font-size:12px">No data</p>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="st" style="margin-bottom:12px">Severity Distribution</div>
+    <canvas id="sevChart" height="200"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="st" style="margin-bottom:12px">All Alerts</div>
+  <div class="tw"><table>
+    <thead><tr><th>Time</th><th>Rule ID</th><th>Rule Name</th><th>Severity</th><th>Session</th><th>IP</th><th>Command</th></tr></thead>
+    <tbody>
+    {% for a in alerts %}
+    <tr>
+      <td class="mono" style="font-size:9px;color:var(--t3)">{{ a.timestamp[:19] if a.timestamp else '-' }}</td>
+      <td class="mono" style="color:var(--accent)">{{ a.rule_id or '-' }}</td>
+      <td style="font-size:12px">{{ a.rule_name or '-' }}</td>
+      <td><span class="badge b-{{ a.severity or 'info' }}">{{ (a.severity or '?')|upper }}</span></td>
+      <td class="mono" style="font-size:10px">{% if a.session_id %}<a href="/sessions/{{ a.session_id }}" style="color:var(--accent);text-decoration:none">{{ a.session_id[:8] }}</a>{% else %}-{% endif %}</td>
+      <td class="mono" style="color:var(--a2);font-size:10px">{{ a.ip or '-' }}</td>
+      <td class="mono" style="font-size:10px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t2)">{{ a.command or '-' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--t3)">No alerts yet</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('sevChart'),{
+  type:'doughnut',
+  data:{labels:['CRITICAL','HIGH','MEDIUM','LOW'],datasets:[{data:[{{ stats.critical }},{{ stats.high }},{{ stats.medium }},{{ stats.low }}],backgroundColor:['#ff3f5f','#ff7b3f','#ffb400','#00ff9d'],borderColor:'#071020',borderWidth:2}]},
+  options:{responsive:true,plugins:{legend:{labels:{color:'#3a6080',font:{family:'Share Tech Mono',size:9}}}}}
+});
+</script>
+{% endblock %}
